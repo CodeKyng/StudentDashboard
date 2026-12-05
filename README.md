@@ -1,101 +1,169 @@
-# Student Dashboard
+# UniJos Student Dashboard
 
-A modern university student portal built with React, TypeScript, Vite, Tailwind CSS, and shadcn/ui. Powered by Firebase Authentication and Cloud Firestore.
+A modern university portal for the **University of Jos** — built for students, staff, parents, and administrators.
+
+**Live:** [student-dashboard-code-kyng.vercel.app](https://student-dashboard-code-kyng.vercel.app) · [student-dashboard-woad-three.vercel.app](https://student-dashboard-woad-three.vercel.app)
+
+React + TypeScript + Vite + Firebase Auth + Cloud Firestore. Progressive Web App with offline-ready service worker.
+
+---
 
 ## Features
 
-- Student / Staff / Parent / Admin roles
-- Dashboard overview, course registration, attendance, exams, assignments
-- Results & GPA, school fees, receipts, hostel, announcements, e-library
-- Firebase Auth (Email/Password) + Firestore data layer
+### Student
+- Dashboard overview with identity, placement, and auto-computed CGPA
+- Course registration from faculty/department/level catalog (+ failed carry-overs), enforced unit limits
+- School fees (Remita-style RRR payment placeholder) — registration opens after fees are marked paid
+- Results with semester GPA, CGPA, and class of degree
+- Attendance, exams, assignments, announcements, e-library, hostel
+- Transcript request after clearance (matric + fees + published results)
+- Invite parents/guardians via passwordless email magic link
 
-## Tech Stack
+### Staff
+- Course-centric workspace at `/staff`
+- Only sees courses assigned by Admin
+- Roster = students who self-registered that course
+- Mark attendance, enter CA/exam scores, publish results (auto grade + GPA/CGPA)
+- Assignments and exam schedule
 
-- React 19 + TypeScript + Vite
-- Tailwind CSS v4 + shadcn/ui
-- Firebase (Auth + Firestore)
-- React Router
+### Parent / Guardian
+- **Invite-only** — no public Parent signup
+- Student generates invite → parent receives Firebase email sign-in link
+- Parent dashboard shows full academic snapshot of the linked student
 
-## Local Development
+### Admin
+- Institutional structure: faculties, departments, courses (units + description)
+- Student directory: matric assignment, role promotion (Student → Staff/Admin)
+- Staff Manager: assign courses to staff
+- Unit limits (faculty + department + level → max units)
+- Global announcements
+- Transcript request queue (Pending → Processing → Ready → Collected / Rejected)
 
-1. Clone the repo and install dependencies:
+---
+
+## Roles & access
+
+| Role    | How you get it                         | Home path   |
+|---------|----------------------------------------|-------------|
+| Student | Public signup / login                  | `/dashboard` |
+| Staff   | Admin assigns via Students directory   | `/staff`     |
+| Admin   | Admin assigns via Students directory   | `/admin`     |
+| Parent  | Student invite + email magic link only | `/parent`    |
+
+Public signup always creates a **Student**. Staff and Admin cannot self-register. Parent has no password form — access is passwordless via Firebase email link.
+
+Firestore rules: clients may only create `Student` or `Parent` on signup; only Admin may change role to `Staff` or `Admin`.
+
+---
+
+## Tech stack
+
+- **React 19** + **TypeScript** + **Vite**
+- **Tailwind CSS v4** + **shadcn/ui** + Radix
+- **Firebase** (Auth + Cloud Firestore)
+- **React Router 7**
+- **Lenis** smooth scroll (landing)
+- **PWA** — `manifest.webmanifest`, service worker, theme color `#009BC9`
+
+Design: light cream canvas `#FFFBF7`, cyan `#009BC9`, gold `#C9A227`.
+
+---
+
+## Local development
 
 ```bash
 git clone https://github.com/CodeKyng/StudentDashboard.git
 cd StudentDashboard
 npm install
-```
-
-2. Create a `.env` file from the example and fill in your Firebase web app config:
-
-```bash
 cp .env.example .env
 ```
 
+Fill `.env` with your Firebase web app config:
+
 ```env
-VITE_FIREBASE_API_KEY=your_api_key
-VITE_FIREBASE_AUTH_DOMAIN=your_project.firebaseapp.com
-VITE_FIREBASE_PROJECT_ID=your_project_id
-VITE_FIREBASE_STORAGE_BUCKET=your_project.appspot.com
-VITE_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
-VITE_FIREBASE_APP_ID=your_app_id
+VITE_FIREBASE_API_KEY=
+VITE_FIREBASE_AUTH_DOMAIN=
+VITE_FIREBASE_PROJECT_ID=
+VITE_FIREBASE_STORAGE_BUCKET=
+VITE_FIREBASE_MESSAGING_SENDER_ID=
+VITE_FIREBASE_APP_ID=
 ```
 
-3. Enable **Email/Password** in Firebase Authentication, create a Cloud Firestore database, and deploy the included `firestore.rules`.
-
-4. Start the dev server:
+1. Enable **Email/Password** and **Email link (passwordless)** in Firebase Authentication.
+2. Create a Cloud Firestore database and deploy the included `firestore.rules` (and indexes if needed).
+3. Start the app:
 
 ```bash
 npm run dev
 ```
 
+---
+
 ## Deploy to Vercel
 
-The project is already configured for Vercel (`vercel.json` with SPA rewrites, correct build settings).
+Configured via `vercel.json` (SPA rewrites, PWA headers for SW/manifest).
 
-### One-click / Dashboard method (recommended)
+1. Import `CodeKyng/StudentDashboard` at [vercel.com/new](https://vercel.com/new).
+2. Framework: **Vite** (auto-detected).
+3. Add all six `VITE_FIREBASE_*` env vars for Production, Preview, and Development.
+4. Deploy. Pushes to `main` ship production automatically.
 
-1. Go to [vercel.com/new](https://vercel.com/new) and import the `CodeKyng/StudentDashboard` repository.
-2. Framework Preset should auto-detect **Vite**.
-3. Under **Environment Variables**, add all six `VITE_FIREBASE_*` variables (same values as your local `.env`). Target them for **Production**, **Preview**, and **Development**.
-4. Click **Deploy**.
+After deploy, add your Vercel domain(s) under Firebase Authentication → Settings → **Authorized domains**.
 
-After the first deploy, every push to `main` will trigger a new production deployment.
-
-### CLI method
+**CLI alternative**
 
 ```bash
 npm i -g vercel
-vercel login
-vercel link          # link to the project
-vercel env add VITE_FIREBASE_API_KEY production
-# repeat for the other five variables
+vercel login && vercel link
+# vercel env add … for each VITE_FIREBASE_* variable
 vercel --prod
 ```
 
-### Important notes
+Never commit a real `.env`. Firebase web API keys are public by design; security is enforced by Auth + Firestore rules.
 
-- Never commit a real `.env` file (it is already in `.gitignore`).
-- Firebase web API keys are safe to expose in the browser; security is enforced by Firestore rules and Auth.
-- After deploying, add your Vercel domain (e.g. `student-dashboard.vercel.app`) to the **Authorized domains** list in Firebase Authentication → Settings.
+---
 
-## Firebase data model
+## Data model (Firestore)
 
-Dashboard pages read their records from `dashboardData/{userUid}`. Replace `{userUid}` with the authenticated user's UID. Create the document in the Firebase Console or through a trusted server; the client has read-only access. A missing document is treated as empty data.
+| Collection / doc              | Purpose |
+|-------------------------------|---------|
+| `users/{uid}`                 | Profile, role, matric, placement |
+| `dashboardData/{uid}`         | Student academic record (courses, fees, results, attendance, …) |
+| `faculties`, `departments`, `courses` | Institutional catalog |
+| `unitLimits`                  | faculty + department + level → max units |
+| `courseEnrollments`           | Written when a student registers a course |
+| `staffCourseAssignments`      | Admin assigns courses to staff |
+| `announcements`               | Institution-wide notices (Admin write, signed-in read) |
+| `parentInvites`, `parentLinks` | Invite tokens; link id `parentUid_studentUid` |
+| `transcriptRequests`          | Student creates Pending; operators update status |
 
-Supported optional document fields are documented in the original project notes (courses, attendance, exams, assignments, results, fees, announcements, etc.).
+Students self-register courses from the catalog. Staff roster is derived from who registered that course. Results: staff **Save** computes grade + semester GPA + CGPA; **Publish** sets `resultsPublished` for the student view.
 
-New accounts can choose Staff, Student, or Parent. Admin profiles must be assigned by a trusted administrator; client signups cannot grant Admin access.
+---
 
 ## Scripts
 
-| Command | Description |
-|---------|-------------|
-| `npm run dev` | Start development server |
-| `npm run build` | Type-check + production build |
-| `npm run preview` | Preview production build locally |
-| `npm run lint` | Run ESLint |
-| `npm run typecheck` | TypeScript check only |
+| Command              | Description                    |
+|----------------------|--------------------------------|
+| `npm run dev`        | Development server             |
+| `npm run build`      | Type-check + production build  |
+| `npm run preview`    | Preview production build       |
+| `npm run lint`       | ESLint                         |
+| `npm run typecheck`  | TypeScript only                |
+| `npm run format`     | Prettier                       |
+
+---
+
+## Project structure (high level)
+
+```
+src/
+  components/     # Auth, admin, staff, landing, layout, ui
+  lib/            # auth, student-data, staff-data, grades, transcripts, …
+  pages/          # Student, Staff, Admin, Parent, Auth routes
+  App.tsx         # Routing + role shells
+public/           # PWA assets, service worker, UniJos logo
+```
 
 ---
 
